@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<title>بازی مافیا</title>
+<meta name="claude:search" content="A Mafia (Werewolf) party game in Persian, English or Finglish for one shared phone. Players enter names, set how many mafia and detectives there are, switch the godfather, doctor and sniper on or off, pass the phone to see secret roles, then hand it to a moderator who sees every role and runs night and day; it can also run without a moderator. An illustrated apartment building shows each player as a window that goes dark when they are out. بازی مافیا، شهروند، کارآگاه، دکتر، حرفه‌ای، پدرخوانده">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--sky:#4a0f1f;--far:#38091a;--wall:#1c070d;--ink:#ffeade;--soft:#eebfb0;--orb:#ffe3c8;--btn:#ffe3c8;--bink:#3a0a17;--lit:#ffc98f;--hot:#d42a35}
+:root[data-sky=day]{color-scheme:light;--sky:#f6ab86;--far:#e58a69;--wall:#8a2a2b;--ink:#2e0a12;--soft:#571b22;--orb:#fff0d2;--btn:#3a0a17;--bink:#fff0e4;--lit:#ffe6c4}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:17px/1.7 Vazirmatn,Tahoma,sans-serif;overflow-x:clip;position:relative}
+#back{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{max-width:640px;margin:auto;padding:16px 16px 48px;text-align:center}
+h1{font:400 44px/1.15 Lalezar,Vazirmatn,sans-serif;margin:0 0 8px;outline:0;overflow-wrap:anywhere}
+p{margin:0 auto 16px;max-width:32em;color:var(--soft)}
+p b{color:var(--ink)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.go{display:block;width:100%;max-width:400px;margin:20px auto 0;padding:12px 20px;background:var(--btn);color:var(--bink);font-weight:800;font-size:19px}
+.go:disabled{opacity:.45;cursor:default}
+.alt{background:none;text-decoration:underline;text-underline-offset:5px;padding:8px 16px;margin-top:8px}
+.house{background:var(--wall);padding:18px 14px 0;border-radius:6px 6px 0 0;margin-top:22px;position:relative}
+.house::before{content:"";position:absolute;inset:-10px -8px auto;height:12px;background:var(--wall);border-radius:3px}
+.house::after{content:"";display:block;width:46px;height:58px;margin:14px auto 0;background:var(--hot);border-radius:23px 23px 0 0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px;align-items:start}
+.win{display:block;width:100%;padding:0;background:none;color:#ffeade;border-radius:6px;text-align:center}
+.win svg{display:block;width:100%;background:var(--lit);border-radius:6px 6px 0 0;border-bottom:5px solid #5e1a22}
+.win span,.win input{display:block;width:100%;font-size:15px;line-height:1.5;padding:5px 1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.win small{display:block;font-size:13px;color:#ffc9b4}
+.win input{font-size:16px;min-height:44px;text-align:center;background:#ffffff1c;border:0;border-radius:0 0 6px 6px}
+.win input::placeholder{color:#f3c4b4;opacity:1}
+.win.off svg{background:#0f0407}.win.off .f{opacity:.0}.win.off span{opacity:.7;text-decoration:line-through}
+.win:disabled{cursor:default}.win.mate svg{opacity:.45}
+.win[aria-pressed=true] svg{background:var(--hot);border-color:#fff}
+.win[aria-pressed=true] span{background:#fff;color:#3a0a17;border-radius:0 0 6px 6px;font-weight:800}
+.big{width:min(270px,70vw);margin:20px auto 0;background:var(--wall);padding:16px;border-radius:8px}
+.big svg{display:block;width:100%;background:var(--lit);border-radius:4px;border-bottom:8px solid #5e1a22}
+.set{display:grid;gap:4px;max-width:440px;margin:20px auto 0;text-align:start}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:46px;background:var(--wall);color:#ffeade;font-size:22px;line-height:1}
+.step button:disabled{opacity:.4}
+.step output{width:44px;text-align:center;font-weight:800;font-size:20px}
+.row input{width:26px;height:26px;accent-color:var(--hot)}
+#clock{font:400 60px/1 Lalezar,sans-serif;margin:4px 0;font-variant-numeric:tabular-nums}
+.note{background:var(--wall);color:#ffeade;border-radius:10px;padding:12px 16px;margin-top:16px}
+#langs{display:flex;justify-content:center;gap:4px;padding:12px 16px 0;direction:rtl}
+#langs button{background:none;padding:4px 16px;font-size:15px}
+#langs [aria-pressed=true]{background:var(--btn);color:var(--bink);font-weight:800}
+#quit{margin-top:28px;font-size:15px}
+</style></head><body>
+<svg id="back" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<circle cx="325" cy="85" r="44" fill="var(--orb)" opacity=".2"/><circle cx="341" cy="76" r="38" fill="var(--sky)" id="bite"/>
+<path fill="var(--far)" d="M0 330h50v-40h12v40h40v60h30v-90q25-38 50 0v90h48v-70h55v-26h10v26h35v50h70v440H0z"/>
+</svg>
+<nav id="langs" aria-label="Language"><button id="l-fa" data-lang="fa" lang="fa">فارسی</button><button id="l-en" data-lang="en" lang="en">English</button><button id="l-fg" data-lang="fg" lang="fa-Latn">Finglish</button></nav>
+<main id="app" aria-live="polite"></main>
+<script>
+{
+// ---- تنظیمات: برای تغییر بازی همین‌جا را عوض کن ----
+const MIN=4, MAX=20, KEY='mafia-v1';
+const DEFAULTS={lang:'fa',n:8,mafia:null,det:1,god:true,doc:true,pro:true,gm:true,reveal:true,mins:3}; // mafia:null یعنی خودکار، حدود یک‌چهارم جمع
+const ROLES={
+  mafia:{t:'مافیا',d:'شب‌ها با هم‌تیمی‌ها یک نفر را حذف می‌کنی. روز لو نرو.'},
+  god:{t:'پدرخوانده',d:'رئیس مافیایی. حرف آخر شب با توست و استعلامت برای کارآگاه «مافیا نیست» درمی‌آید.'},
+  det:{t:'کارآگاه',d:'پلیس شهری. هر شب استعلام یک نفر را می‌گیری. پدرخوانده لو نمی‌رود.'},
+  doc:{t:'دکتر',d:'هر شب یک نفر را از تیر نجات می‌دهی. خودت را فقط یک بار در کل بازی.'},
+  pro:{t:'حرفه‌ای',d:'شب‌ها می‌توانی شلیک کنی. اگر به مافیا بخورد حذف می‌شود، اگر به شهروند بزنی خودت حذف می‌شوی.'},
+  town:{t:'شهروند',d:'با حرف و رأی، مافیا را پیدا کن.'}
+};
+const fresh=()=>({...DEFAULTS,names:[],screen:'setup',roles:[],dead:[],turn:0,open:false,done:false,sel:null,round:1,kill:null,save:null,shot:null,lock:false,selfSaved:false,step:0,log:[],last:[],left:0,end:0,peek:false});
+
+// ---- ترجمه: متن فارسی ← [English, Finglish] ----
+const TXT={
+  "مافیا":["Mafia", "Mafia"],
+  "پدرخوانده":["Godfather", "Pedarkhande"],
+  "کارآگاه":["Detective", "Karagah"],
+  "دکتر":["Doctor", "Doctor"],
+  "حرفه‌ای":["Sniper", "Herfe'i"],
+  "شهروند":["Citizen", "Shahrvand"],
+  "شب‌ها با هم‌تیمی‌ها یک نفر را حذف می‌کنی. روز لو نرو.":["At night you and your team remove one player. Don't get caught by day.", "Shabha ba hamtimiha ye nafar ro hazf mikoni. Rooz lo naro."],
+  "رئیس مافیایی. حرف آخر شب با توست و استعلامت برای کارآگاه «مافیا نیست» درمی‌آید.":["You lead the mafia. You have the final say at night, and the detective sees you as not mafia.", "Ra'ise mafiayi. Harfe akhare shab ba to'e va este'lamet baraye karagah \"mafia nist\" dar miad."],
+  "پلیس شهری. هر شب استعلام یک نفر را می‌گیری. پدرخوانده لو نمی‌رود.":["You are the police. Check one player each night. The godfather won't show up.", "Polise shahri. Har shab este'lame ye nafar ro migiri. Pedarkhande lo nemire."],
+  "هر شب یک نفر را از تیر نجات می‌دهی. خودت را فقط یک بار در کل بازی.":["Save one player from being shot each night. Yourself only once per game.", "Har shab ye nafar ro az tir nejat midi. Khodeto faghat ye bar too kole bazi."],
+  "شب‌ها می‌توانی شلیک کنی. اگر به مافیا بخورد حذف می‌شود، اگر به شهروند بزنی خودت حذف می‌شوی.":["You may shoot at night. Hit mafia and they are out; hit a citizen and you are out.", "Shabha mitooni shellik koni. Age be mafia bokhore hazf mishe, age be shahrvand bezani khodet hazf mishi."],
+  "با حرف و رأی، مافیا را پیدا کن.":["Find the mafia by talking and voting.", "Ba harf o ra'y, mafia ro peyda kon."],
+  "بازیکن {0}":["Player {0}", "Bazikon {0}"],
+  "اسم بازیکن {0}":["Name of player {0}", "Esme bazikone {0}"],
+  "حذف شده":["Out", "Hazf shode"],
+  "خودت":["You", "Khodet"],
+  "هم‌تیمی":["Teammate", "Hamtimi"],
+  "نقشش {0} بود.":["Their role was {0}.", "Naghshesh {0} bood."],
+  "نقشش تا آخر بازی مخفی می‌ماند.":["Their role stays secret until the end.", "Naghshesh ta akhare bazi makhfi mimoone."],
+  "کمتر":["Fewer", "Kamtar"],
+  "بیشتر":["More", "Bishtar"],
+  "اسم‌ها را زیر پنجره‌ها بنویس. گوشی دست‌به‌دست می‌چرخد و هر کس نقشش را تنها می‌بیند.":["Type the names under the windows. Pass the phone around so each player sees their role alone.", "Esma ro zire panjereha benevis. Gooshi dast be dast micharkhe va har kas naghshesho tanha mibine."],
+  "تعداد بازیکن":["Players", "Te'dade bazikon"],
+  "مافیا (با پدرخوانده)":["Mafia (with godfather)", "Mafia (ba pedarkhande)"],
+  "شهروند ساده":["Plain citizens", "Shahrvande sade"],
+  "دقیقهٔ گفت‌وگوی روز":["Minutes to talk by day", "Daghigheye goftogooye rooz"],
+  "گرداننده داریم (بازی نمی‌کند و همهٔ نقش‌ها را می‌بیند)":["We have a moderator (doesn't play, sees every role)", "Gardanande darim (bazi nemikone va hameye naghshha ro mibine)"],
+  "اعلام نقش هر کسی که حذف شد":["Announce the role of anyone who is out", "E'lame naghshe har kasi ke hazf shod"],
+  "نقش‌ها را پخش کن":["Deal the roles", "Naghshha ro pakhsh kon"],
+  "نقشت را تنها ببین.":["Look at your role alone.", "Naghsheto tanha bebin."],
+  "هم‌تیمی: ":["Teammates: ", "Hamtimi: "],
+  " (پدرخوانده)":[" (godfather)", " (pedarkhande)"],
+  "تنها مافیای بازی هستی.":["You are the only mafia.", "Tanha mafiaye bazi hasti."],
+  "دیدم، پنهان کن":["Seen it, hide", "Didam, penhan kon"],
+  "شب {0}. همه چشم‌ها بسته، فقط {1} گوشی را بگیرد.":["Night {0}. All eyes closed, only {1} takes the phone.", "Shabe {0}. Hame cheshmha baste, faghat {1} gooshi ro begire."],
+  "مافیاست":["Mafia", "Mafiast"],
+  "مافیا نیست":["Not mafia", "Mafia nist"],
+  "ثبت شد":["Saved", "Sabt shod"],
+  "نتیجهٔ استعلام {0}":["Result of checking {0}", "Natijeye este'lame {0}"],
+  "هدف امشب: {0}":["Tonight's target: {0}", "Hadafe emshab: {0}"],
+  "امشب {0} را نجات می‌دهی.":["You save {0} tonight.", "Emshab {0} ro nejat midi."],
+  "به {0} شلیک می‌کنی.":["You shoot {0}.", "Be {0} shellik mikoni."],
+  "امشب شلیک نمی‌کنی.":["You don't shoot tonight.", "Emshab shellik nemikoni."],
+  "به {0} مشکوکی. فردا حرفش را بزن.":["You suspect {0}. Say so tomorrow.", "Be {0} mashkooki. Farda harfesho bezan."],
+  "پنهان کن":["Hide", "Penhan kon"],
+  "چه کسی حذف شود؟":["Who should be removed?", "Ki hazf beshe?"],
+  "استعلام چه کسی؟":["Who do you check?", "Este'lame ki?"],
+  "چه کسی را نجات می‌دهی؟":["Who do you save?", "Ki ro nejat midi?"],
+  "به چه کسی شلیک می‌کنی؟":["Who do you shoot?", "Be ki shellik mikoni?"],
+  "به چه کسی مشکوکی؟":["Who do you suspect?", "Be ki mashkooki?"],
+  "انتخاب هم‌تیمی‌ات: {0}. ":["Your teammate picked {0}. ", "Entekhabe hamtimit: {0}. "],
+  "حرف آخر با توست.":["You have the final say.", "Harfe akhar ba to'e."],
+  "حرف آخر با پدرخوانده است.":["The godfather has the final say.", "Harfe akhar ba pedarkhande'ast."],
+  "انتخاب آخرین مافیایی که گوشی را می‌گیرد حساب است.":["The last mafia player to take the phone decides.", "Entekhabe akharin mafiayi ke gooshi ro migire hesabe."],
+  "انتخاب تو همین امشب اجرا می‌شود.":["Your pick happens tonight.", "Entekhabe to hamin emshab ejra mishe."],
+  "تا حالا: ":["So far: ", "Ta hala: "],
+  "یک نفر را انتخاب کن.":["Pick one player.", "Ye nafar ro entekhab kon."],
+  "خودت را قبلاً یک بار نجات داده‌ای.":["You have already saved yourself once.", "Khodeto ghablan ye bar nejat dadi."],
+  "خودت را هم می‌توانی، فقط یک بار در کل بازی.":["You may save yourself, once per game.", "Khodetam mitooni, faghat ye bar too kole bazi."],
+  "اگر به شهروند بزنی خودت حذف می‌شوی.":["Hit a citizen and you are out.", "Age be shahrvand bezani khodet hazf mishi."],
+  "این انتخاب اثری ندارد؛ برای این است که کسی از روی لمس گوشی نقشت را نفهمد.":["This pick has no effect. It keeps your taps from giving your role away.", "In entekhab asari nadare; vase ine ke kasi az rooye lamse gooshi naghsheto nafahme."],
+  "ثبت":["Save", "Sabt"],
+  "امشب شلیک نمی‌کنم":["Don't shoot tonight", "Emshab shellik nemikonam"],
+  "نقش‌ها، فقط برای تو":["Roles, for you only", "Naghshha, faghat baraye to"],
+  "گوشی از حالا دست گرداننده می‌ماند.":["The moderator keeps the phone from now on.", "Gooshi az hala daste gardanande mimoone."],
+  "شروع شب اول":["Start the first night", "Shoroo'e shabe avval"],
+  "گوشی را بده به گرداننده":["Give the phone to the moderator", "Gooshi ro bede be gardanande"],
+  "همه نقششان را دیدند. صفحهٔ بعد نقش همه را نشان می‌دهد.":["Everyone has seen their role. The next screen shows them all.", "Hame naghsheshoono didan. Safheye ba'd naghshe hame ro neshoon mide."],
+  "من گرداننده‌ام":["I'm the moderator", "Man gardanandam"],
+  "مافیا بیدار شود":["Wake the mafia", "Mafia bidar she"],
+  "دکتر بیدار شود":["Wake the doctor", "Doctor bidar she"],
+  "کارآگاه بیدار شود":["Wake the detective", "Karagah bidar she"],
+  "حرفه‌ای بیدار شود":["Wake the sniper", "Herfe'i bidar she"],
+  "هدف امشب را با هم نشان می‌دهند. حرف آخر با پدرخوانده است.":["They point at tonight's target together. The godfather has the final say.", "Hadafe emshab ro ba ham neshoon midan. Harfe akhar ba pedarkhande'ast."],
+  "هدف امشب را با هم نشان می‌دهند.":["They point at tonight's target together.", "Hadafe emshab ro ba ham neshoon midan."],
+  "یک نفر را نجات می‌دهد. خودش را قبلاً یک بار نجات داده.":["They save one player. They have already saved themselves once.", "Ye nafar ro nejat mide. Khodesho ghablan ye bar nejat dade."],
+  "یک نفر را نجات می‌دهد. خودش را فقط یک بار در کل بازی.":["They save one player. Themselves only once per game.", "Ye nafar ro nejat mide. Khodesho faghat ye bar too kole bazi."],
+  "به یک نفر اشاره می‌کند. انتخابش کن تا جواب را ببینی و با سر به او بگویی.":["They point at a player. Pick that player to see the answer, then nod or shake your head.", "Be ye nafar eshare mikone. Entekhabesh kon ta javab ro bebini va ba sar behesh begi."],
+  "اگر خواست به یک نفر شلیک می‌کند. اگر شهروند باشد، خودش حذف می‌شود.":["They may shoot one player. If it's a citizen, the sniper is out.", "Age khast be ye nafar shellik mikone. Age shahrvand bashe, khodesh hazf mishe."],
+  "هدف {0}":["Target {0}", "Hadaf: {0}"],
+  "نجات {0}":["Save {0}", "Nejate {0}"],
+  "استعلام {0}":["Check {0}", "Este'lame {0}"],
+  "شلیک به {0}":["Shoot {0}", "Shellik be {0}"],
+  "جواب: ":["Answer: ", "Javab: "],
+  " (پدرخوانده لو نمی‌رود)":[" (the godfather stays hidden)", " (pedarkhande lo nemire)"],
+  "شب {0}":["Night {0}", "Shabe {0}"],
+  "این نقش حذف شده. فقط صدایش کن تا کسی نفهمد.":["This role is out. Just call it so nobody can tell.", "In naghsh hazf shode. Faghat sedash kon ta kasi nafahme."],
+  "صبح شد":["Morning", "Sobh shod"],
+  "بعدی":["Next", "Ba'di"],
+  "یک نفر را انتخاب کن":["Pick one player", "Ye nafar ro entekhab kon"],
+  "هیچ‌کس":["Nobody", "Hichkas"],
+  "مرحلهٔ قبل":["Previous step", "Marhaleye ghabl"],
+  "دیشب کسی کشته نشد":["Nobody died last night", "Dishab kasi koshte nashod"],
+  "ادامه":["Continue", "Edame"],
+  " و ":[" and ", " va "],
+  "{0} دیشب کشته شدند":["{0} died last night", "{0} dishab koshte shodan"],
+  "{0} دیشب کشته شد":["{0} died last night", "{0} dishab koshte shod"],
+  "نقش‌ها تا آخر بازی مخفی می‌ماند.":["Roles stay secret until the end.", "Naghshha ta akhare bazi makhfi mimoone."],
+  "روز {0}":["Day {0}", "Rooze {0}"],
+  "توقف زمان":["Pause timer", "Tavaghofe zaman"],
+  "شروع زمان":["Start timer", "Shoroo'e zaman"],
+  "شروع دوباره":["Start again", "Shoroo'e dobare"],
+  "وقت تمام":["Time's up", "Vaght tamoom"],
+  "حرف بزنید، بعد با دست رأی بگیرید و کسی را که بیشترین رأی را دارد انتخاب کنید.":["Talk, then vote by raising hands, and pick whoever has the most votes.", "Harf bezanid, ba'd ba dast ra'y begirid va kasi ro ke bishtarin ra'y ro dare entekhab konid."],
+  "پنهان کردن نقش‌ها":["Hide the roles", "Penhan kardane naghshha"],
+  "دیدن نقش‌ها (فقط گرداننده)":["Show the roles (moderator only)", "Didane naghshha (faghat gardanande)"],
+  "یک نفر را انتخاب کنید":["Pick one player", "Ye nafar ro entekhab konid"],
+  "حذف {0}":["Remove {0}", "Hazfe {0}"],
+  "کسی حذف نشود، برو به شب":["Remove nobody, go to night", "Kasi hazf nashe, boro be shab"],
+  "{0} از بازی رفت":["{0} is out", "{0} az bazi raft"],
+  "اشتباه شد، برگرد به رأی‌گیری":["Mistake, back to the vote", "Eshtebah shod, bargard be ra'ygiri"],
+  "مافیا شهر را گرفت":["The mafia took the town", "Mafia shahr ro gereft"],
+  "شهر نجات پیدا کرد":["The town is saved", "Shahr nejat peyda kard"],
+  "تعداد مافیا به بقیه رسید.":["The mafia now match everyone else in number.", "Te'dade mafia be baghiye resid."],
+  "همهٔ مافیاها حذف شدند.":["Every mafia member is out.", "Hameye mafiaha hazf shodan."],
+  "یک دست دیگر با همین جمع":["Play again with the same group", "Ye daste dige ba hamin jam'"],
+  "گوشی را بده به {0}":["Give the phone to {0}", "Gooshi ro bede be {0}"],
+  "من {0} هستم":["I am {0}", "Man {0} hastam"],
+  "مطمئنی؟ دوباره بزن تا بازی تمام شود":["Sure? Tap again to end the game", "Motma'eni? Dobare bezan ta bazi tamoom she"],
+  "پایان بازی":["End game", "Payane bazi"]
+};
+const LANGS={fa:['fa','rtl'],en:['en','ltr'],fg:['fa-Latn','ltr']};
+// _`متن ${x}` یا _('متن {0}',x)؛ اگر ترجمه نبود همان فارسی می‌ماند
+const _=(s,...v)=>{const k=typeof s==='string'?s:s.reduce((a,b,i)=>a+'{'+(i-1)+'}'+b);
+  return (S.lang==='fa'?k:TXT[k]?.[S.lang==='en'?0:1]??k).replace(/\{(\d)\}/g,(m,i)=>v[i])};
+const sep=()=>S.lang==='fa'?'، ':', ';
+
+// ---- منطق بازی ----
+let S=fresh();
+const app=document.getElementById('app');
+const fa=n=>n.toLocaleString(S.lang==='fa'?'fa-IR':'en-US',{useGrouping:false});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const raw=i=>(S.names[i]||'').trim()||_`بازیکن ${fa(i+1)}`;
+const nm=i=>'<bdi>'+esc(raw(i))+'</bdi>';
+const all=()=>Array.from({length:S.n},(_,i)=>i);
+const alive=()=>all().filter(i=>!S.dead.includes(i));
+const maxMafia=()=>Math.ceil(S.n/2)-1;
+const mafiaN=()=>Math.max(1,Math.min(maxMafia(),S.mafia??Math.round(S.n/4)));
+const maxDet=()=>Math.min(2,S.n-mafiaN()-S.doc-S.pro);
+const isM=i=>S.roles[i]==='mafia'||S.roles[i]==='god';
+const detN=()=>Math.min(S.det,maxDet());
+const rnd=n=>{const a=new Uint32Array(1),lim=Math.floor(2**32/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n};
+const winner=()=>{const a=alive(),m=a.filter(isM).length;return !m?'town':m>=a.length-m?'mafia':null};
+const turnReset=()=>Object.assign(S,{open:false,done:false,sel:null});
+
+function deal(){
+  const r=[...Array(mafiaN()).fill('mafia'),...Array(detN()).fill('det')];
+  if(S.god)r[0]='god';if(S.doc)r.push('doc');if(S.pro)r.push('pro');
+  while(r.length<S.n)r.push('town');
+  for(let i=r.length-1;i>0;i--){const j=rnd(i+1);[r[i],r[j]]=[r[j],r[i]]}
+  Object.assign(S,{roles:r,dead:[],turn:0,round:1,kill:null,selfSaved:false,log:[],last:[],screen:'roles'});turnReset();
+}
+function night(){S.peek=false;Object.assign(S,{screen:S.gm?'gmnight':'night',turn:alive()[0],kill:null,save:null,shot:null,lock:false,step:0});turnReset()}
+function next(){
+  turnReset();
+  const n=(S.screen==='roles'?all():alive()).find(i=>i>S.turn);
+  if(n!==undefined){S.turn=n;return}
+  if(S.screen==='roles'){if(S.gm)S.screen='gm';else night();return}
+  dawn();
+}
+function dawn(){ // نتیجهٔ شب: مافیا، شلیک حرفه‌ای، نجات دکتر
+  const out=new Set();
+  if(S.kill!==null&&S.kill!==S.save)out.add(S.kill);
+  if(S.shot!==null){if(!isM(S.shot))out.add(S.roles.indexOf('pro'));else if(S.shot!==S.save)out.add(S.shot)}
+  if(S.save!==null&&S.roles[S.save]==='doc')S.selfSaved=true;
+  S.last=[...out];S.dead.push(...out);S.screen='morning';
+}
+function act(){ // ثبت انتخاب شب در حالت بدون گرداننده
+  const r=S.roles[S.turn];
+  if(r==='god'){S.kill=S.sel;S.lock=true}
+  if(r==='mafia'&&!S.lock)S.kill=S.sel;
+  if(r==='doc')S.save=S.sel;
+  if(r==='pro')S.shot=S.sel;
+  if(r==='det')S.log.push([S.turn,S.sel]);
+  S.done=true;
+}
+// ترتیب بیدار کردن در حالت گرداننده
+const team=k=>all().filter(i=>k==='mafia'?isM(i):S.roles[i]===k);
+const up=k=>team(k).filter(i=>!S.dead.includes(i));
+const steps=()=>['mafia','doc','det','pro'].filter(k=>team(k).length&&(up(k).length||!S.reveal));
+function gmstep(v){
+  const k=steps()[S.step];
+  if(k==='mafia')S.kill=v;if(k==='doc')S.save=v;if(k==='pro')S.shot=v;
+  S.sel=null;S.step++;if(S.step>=steps().length)dawn();
+}
+const DO={
+  deal,next,act,night,
+  gmok(){gmstep(S.sel)},
+  gmnone(){gmstep(null)},
+  gmback(){S.step--;S.sel=null},
+  hold(){S.sel=null;act()},
+  peek(){S.peek=!S.peek},
+  show(){S.open=true},
+  day(){turnReset();if(winner())S.screen='end';else Object.assign(S,{screen:'day',left:S.mins*60,end:0})},
+  timer(){if(S.end){S.left=left();S.end=0}else S.end=Date.now()+(S.left||S.mins*60)*1000},
+  vote(){S.last=[S.sel];S.dead.push(S.sel);S.sel=null;S.end=0;S.screen='out'},
+  skip(){S.round++;night()},
+  undo(){S.dead.pop();S.last=[];S.sel=null;S.left=0;S.screen='day'},
+  after(){if(winner())S.screen='end';else DO.skip()},
+  again(){turnReset();S.screen='setup';S.end=0}
+};
+const left=()=>S.end?Math.max(0,Math.ceil((S.end-Date.now())/1000)):S.left;
+
+// ---- نقاشی ----
+const COL=['#8c1f2d','#1f5c66','#5b3a22','#7a3560','#3b4a2c','#a3482a','#2f3e6b','#4b2a4f'];
+const SKIN=['#e9b48c','#c98a5f','#f2c7a4','#a86d47'];
+function fig(i,role){
+  const c=COL[i%8],s=SKIN[(i*3+(i>>2))%4],h='#2a1210';
+  const hats=[
+    `<path d="M34 36q0-20 16-20t16 20z" fill="${h}"/>`,
+    `<path d="M31 62q-5-46 19-46t19 46l-9 6V40q-10-8-20 0v28z" fill="${COL[(i+3)%8]}"/>`,
+    `<path d="M33 35q0-19 17-19t17 19l12 2v3H33z" fill="${COL[(i+5)%8]}"/>`,
+    `<circle cx="50" cy="13" r="8" fill="${h}"/><path d="M33 40q0-24 17-24t17 24q-9-10-17-10t-17 10z" fill="${h}"/>`,
+    `<path d="M33 44q-6-28 17-29 23 1 17 29-3-12-8-13-12 4-18 0-5 3-8 13z" fill="#8d827c"/>`];
+  let hat=hats[i%5],x='';
+  const bad=role==='mafia'||role==='god';
+  if(bad||role==='det'){const k=role==='mafia'?'#16060a':role==='god'?'#efe3d6':'#7b5230';
+    hat=`<path d="M36 32l3-17q11-5 22 0l3 17z" fill="${k}"/><path d="M37 26h26l1 6H36z" fill="${bad?'#d42a35':'#3a2415'}"/><ellipse cx="50" cy="33" rx="25" ry="4.500" fill="${k}"/>`}
+  if(role==='mafia')x='<path d="M46 76l4 5 4-5 2 24H44z" fill="#d42a35"/>';
+  if(role==='god')x='<path d="M42 74l8 4 8-4v10l-8-4-8 4z" fill="#d42a35"/><path d="M55 56l15 4" stroke="#6b3a1c" stroke-width="4" stroke-linecap="round"/><circle cx="71" cy="60" r="2.500" fill="#ff7a3c"/><circle cx="30" cy="84" r="4" fill="#d42a35"/>';
+  if(role==='doc'){hat='<path d="M33 35l3-17q14-6 28 0l3 17q-17-6-34 0z" fill="#fff"/><path d="M47.500 18h5v4h4v5h-4v4h-5v-4h-4v-5h4z" fill="#d42a35"/>';x='<path d="M38 73q-2 18 10 18t12-18" fill="none" stroke="#1f5c66" stroke-width="3"/><circle cx="48" cy="92" r="4" fill="#1f5c66"/>'}
+  if(role==='pro'){hat='<path d="M30 33q-2-17 20-18 24 0 24 12-2 7-10 6-16-4-34 0z" fill="#1f5c66"/>';x='<g fill="none" stroke="#2a1210" stroke-width="3"><circle cx="72" cy="74" r="11"/><path d="M72 58v32M56 74h32"/></g><circle cx="72" cy="74" r="2.500" fill="#d42a35"/>'}
+  if(role==='det')x='<path d="M75 82l9 16" stroke="#3a2415" stroke-width="5" stroke-linecap="round"/><circle cx="70" cy="71" r="11" fill="#dff1f1" fill-opacity=".75" stroke="#3a2415" stroke-width="4"/>';
+  return `<g class="f"><path d="M16 100q2-30 34-30t34 30z" fill="${{mafia:'#2a0d14',god:'#16060a',det:'#a87443',doc:'#f4f1ec',pro:'#47543f'}[role]||c}"/><path d="M58 71q24 4 26 29H66z" fill="#000" opacity=".18"/><path d="M44 58h12v14q-6 6-12 0z" fill="${s}"/><ellipse cx="50" cy="45" rx="16" ry="19" fill="${s}"/><path d="M54 27q12 4 12 18t-13 19q8-18 1-37z" fill="#5a1a10" opacity=".16"/><circle cx="44" cy="45" r="1.900" fill="${h}"/><circle cx="56" cy="45" r="1.900" fill="${h}"/><path d="M45 55q5 3 10 0" stroke="${h}" stroke-width="1.800" fill="none" stroke-linecap="round"/>${hat}${x}</g>`;
+}
+const frame='<path d="M0 0h100v5H0z" fill="#5e1a22"/>';
+const pic=(i,role)=>`<svg viewBox="0 0 100 100" aria-hidden="true">${fig(i,role)}${frame}</svg>`;
+const big=(i,role)=>`<div class="big">${pic(i,role)}</div>`;
+const shut=`<div class="big"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0h51v100H0z" fill="#a81f2c"/><path d="M49 0h51v100H49z" fill="#8c1824"/><path d="M12 0v100M26 0v100M39 0v100M62 0v100M75 0v100M88 0v100" stroke="#5f0f1a" stroke-width="3"/>${frame}</svg></div>`;
+function house(pick,o={}){
+  return `<div class="house"><div class="grid">${all().map(i=>{
+    const off=S.dead.includes(i)&&!o.final,mate=o.mates?.includes(i),me=o.me===i,no=off||mate||(me&&!o.self)||o.ban?.includes(i);
+    const tag=o.roles?_(ROLES[S.roles[i]].t):off?_`حذف شده`:me?_`خودت`:mate?_`هم‌تیمی`:'';
+    return `<button id="w${i}" class="win${off?' off':''}${no&&!off?(o.me!==undefined||o.ban?' mate':''):''}" ${pick&&!no?`data-pick="${i}" aria-pressed="${S.sel===i}"`:'disabled'}>${pic(i,o.roles&&S.roles[i])}<span>${nm(i)}</span>${tag?`<small>${tag}</small>`:''}</button>`}).join('')}</div></div>`;
+}
+const go=(a,t,dis)=>`<button class="go" id="go" data-do="${a}" ${dis?'disabled':''}>${t}</button>`;
+const was=i=>S.reveal?_`نقشش ${`<b>${_(ROLES[S.roles[i]].t)}</b>`} بود.`:_`نقشش تا آخر بازی مخفی می‌ماند.`;
+
+// ---- صفحه‌ها ----
+const step=(k,t,v,lo,hi)=>`<div class="row"><span>${t}</span><span class="step"><button id="${k}-m" data-step="${k},-1" aria-label="${_`کمتر`}: ${t}" ${v<=lo?'disabled':''}>−</button><output>${fa(v)}</output><button id="${k}-p" data-step="${k},1" aria-label="${_`بیشتر`}: ${t}" ${v>=hi?'disabled':''}>+</button></span></div>`;
+const V={
+  setup:()=>`<h1 tabindex="-1">${_`مافیا`}</h1><p>${_`اسم‌ها را زیر پنجره‌ها بنویس. گوشی دست‌به‌دست می‌چرخد و هر کس نقشش را تنها می‌بیند.`}</p>
+    <div class="house"><div class="grid">${all().map(i=>`<div class="win">${pic(i)}<input id="n${i}" data-name="${i}" maxlength="14" autocomplete="off" dir="auto" aria-label="${_`اسم بازیکن ${fa(i+1)}`}" placeholder="${_`بازیکن ${fa(i+1)}`}" value="${esc(S.names[i]||'')}"></div>`).join('')}</div></div>
+    <div class="set">${step('n',_('تعداد بازیکن'),S.n,MIN,MAX)}${step('mafia',S.god?_('مافیا (با پدرخوانده)'):_('مافیا'),mafiaN(),1,maxMafia())}${step('det',_('کارآگاه'),detN(),0,maxDet())}
+    ${[['god',_('پدرخوانده')],['doc',_('دکتر')],['pro',_('حرفه‌ای')]].map(([k,t])=>`<label class="row"><span>${t}</span><input type="checkbox" id="${k}" ${S[k]?'checked':''}></label>`).join('')}
+    <div class="row"><span>${_`شهروند ساده`}</span><span class="step"><output>${fa(S.n-mafiaN()-detN()-S.doc-S.pro)}</output></span></div>
+    ${step('mins',_('دقیقهٔ گفت‌وگوی روز'),S.mins,1,15)}
+    <label class="row"><span>${_`گرداننده داریم (بازی نمی‌کند و همهٔ نقش‌ها را می‌بیند)`}</span><input type="checkbox" id="gm" ${S.gm?'checked':''}></label>
+    <label class="row"><span>${_`اعلام نقش هر کسی که حذف شد`}</span><input type="checkbox" id="reveal" ${S.reveal?'checked':''}></label></div>${go('deal',_('نقش‌ها را پخش کن'))}`,
+  roles(){
+    const i=S.turn,r=S.roles[i];
+    if(!S.open)return cover(_('نقشت را تنها ببین.'));
+    const m=all().filter(j=>j!==i&&isM(j));
+    return `<h1 tabindex="-1">${_(ROLES[r].t)}</h1><p>${_(ROLES[r].d)}</p>${big(i,r)}${isM(i)?`<div class="note">${m.length?_('هم‌تیمی: ')+m.map(j=>nm(j)+(S.roles[j]==='god'?_(' (پدرخوانده)'):'')).join(sep()):_('تنها مافیای بازی هستی.')}</div>`:''}${go('next',_('دیدم، پنهان کن'))}`;
+  },
+  night(){
+    const i=S.turn,r=S.roles[i];
+    if(!S.open)return cover(_`شب ${fa(S.round)}. همه چشم‌ها بسته، فقط ${nm(i)} گوشی را بگیرد.`);
+    if(S.done){
+      const x=S.sel===null?'':`<b>${nm(S.sel)}</b>`;
+      const t=r==='det'?(S.roles[S.sel]==='mafia'?_('مافیاست'):_('مافیا نیست')):_('ثبت شد');
+      const d=r==='det'?_`نتیجهٔ استعلام ${x}`:isM(i)?_`هدف امشب: ${`<b>${nm(S.kill)}</b>`}`:r==='doc'?_`امشب ${x} را نجات می‌دهی.`:r==='pro'?(x?_`به ${x} شلیک می‌کنی.`:_('امشب شلیک نمی‌کنی.')):_`به ${x} مشکوکی. فردا حرفش را بزن.`;
+      return `<h1 tabindex="-1">${t}</h1><p>${d}</p>${S.sel===null?shut:big(S.sel)}${go('next',_('پنهان کن'))}`;
+    }
+    const mates=isM(i)?alive().filter(j=>j!==i&&isM(j)):[];
+    const q={mafia:_('چه کسی حذف شود؟'),god:_('چه کسی حذف شود؟'),det:_('استعلام چه کسی؟'),doc:_('چه کسی را نجات می‌دهی؟'),pro:_('به چه کسی شلیک می‌کنی؟'),town:_('به چه کسی مشکوکی؟')}[r];
+    const old=S.log.filter(l=>l[0]===i);
+    const seen=S.kill!==null?_`انتخاب هم‌تیمی‌ات: ${`<b>${nm(S.kill)}</b>`}. `:'';
+    const boss=mates.some(j=>S.roles[j]==='god');
+    const d={god:seen+_('حرف آخر با توست.'),
+      mafia:seen+(boss?_('حرف آخر با پدرخوانده است.'):mates.length?_('انتخاب آخرین مافیایی که گوشی را می‌گیرد حساب است.'):_('انتخاب تو همین امشب اجرا می‌شود.')),
+      det:old.length?_('تا حالا: ')+old.map(l=>`${nm(l[1])} ${S.roles[l[1]]==='mafia'?`<b>${_('مافیاست')}</b>`:_('مافیا نیست')}`).join(sep()):_('یک نفر را انتخاب کن.'),
+      doc:S.selfSaved?_('خودت را قبلاً یک بار نجات داده‌ای.'):_('خودت را هم می‌توانی، فقط یک بار در کل بازی.'),
+      pro:_('اگر به شهروند بزنی خودت حذف می‌شوی.'),
+      town:_('این انتخاب اثری ندارد؛ برای این است که کسی از روی لمس گوشی نقشت را نفهمد.')}[r];
+    return `<h1 tabindex="-1">${q}</h1><p>${d}</p>${house(true,{me:i,mates,self:r==='doc'&&!S.selfSaved})}${go('act',_('ثبت'),S.sel===null)}${r==='pro'?`<button class="alt" id="none" data-do="hold">${_`امشب شلیک نمی‌کنم`}</button>`:''}`;
+  },
+  gm:()=>S.open?`<h1 tabindex="-1">${_`نقش‌ها، فقط برای تو`}</h1><p>${_`گوشی از حالا دست گرداننده می‌ماند.`}</p>${house(false,{roles:true})}${go('night',_('شروع شب اول'))}`
+    :`<h1 tabindex="-1">${_`گوشی را بده به گرداننده`}</h1><p>${_`همه نقششان را دیدند. صفحهٔ بعد نقش همه را نشان می‌دهد.`}</p>${shut}${go('show',_('من گرداننده‌ام'))}`,
+  gmnight(){
+    const k=steps()[S.step],live=up(k),dead=!live.length,last=S.step===steps().length-1;
+    const T={mafia:[_('مافیا بیدار شود'),_('هدف امشب را با هم نشان می‌دهند. حرف آخر با پدرخوانده است.'),'هدف'],
+      doc:[_('دکتر بیدار شود'),S.selfSaved?_('یک نفر را نجات می‌دهد. خودش را قبلاً یک بار نجات داده.'):_('یک نفر را نجات می‌دهد. خودش را فقط یک بار در کل بازی.'),'نجات'],
+      det:[_('کارآگاه بیدار شود'),_('به یک نفر اشاره می‌کند. انتخابش کن تا جواب را ببینی و با سر به او بگویی.'),'استعلام'],
+      pro:[_('حرفه‌ای بیدار شود'),_('اگر خواست به یک نفر شلیک می‌کند. اگر شهروند باشد، خودش حذف می‌شود.'),'شلیک به']}[k];
+    if(k==='mafia'&&!live.some(i=>S.roles[i]==='god'))T[1]=_('هدف امشب را با هم نشان می‌دهند.');
+    const ban=k==='mafia'?live:k==='doc'?(S.selfSaved?live:[]):k==='pro'?live:live.length===1?live:[];
+    const ans=k==='det'&&S.sel!==null?`<div class="note" role="status">${_`جواب: `}<b>${S.roles[S.sel]==='mafia'?_('مافیاست'):_('مافیا نیست')}</b>${S.roles[S.sel]==='god'?_(' (پدرخوانده لو نمی‌رود)'):''}</div>`:'';
+    return `<h1 tabindex="-1">${T[0]}</h1><p>${_`شب ${fa(S.round)}`}. ${dead?_('این نقش حذف شده. فقط صدایش کن تا کسی نفهمد.'):T[1]}</p>${house(!dead,{roles:true,ban:dead?[]:ban})}${ans}
+    ${dead?go('gmnone',last?_('صبح شد'):_('بعدی')):go('gmok',S.sel===null?_('یک نفر را انتخاب کن'):_(T[2]+' {0}',nm(S.sel)),S.sel===null)+`<button class="alt" id="none" data-do="gmnone">${_`هیچ‌کس`}</button>`}${S.step?`<button class="alt" id="back1" data-do="gmback">${_`مرحلهٔ قبل`}</button>`:''}`;
+  },
+  morning:()=>!S.last.length?`<h1 tabindex="-1">${_`دیشب کسی کشته نشد`}</h1>${house()}${go('day',_('ادامه'))}`
+    :`<h1 tabindex="-1">${_(S.last.length>1?'{0} دیشب کشته شدند':'{0} دیشب کشته شد',S.last.map(nm).join(_(' و ')))}</h1><p>${S.reveal?S.last.map(i=>`${nm(i)}: <b>${_(ROLES[S.roles[i]].t)}</b>`).join(sep()):_('نقش‌ها تا آخر بازی مخفی می‌ماند.')}</p>${house()}${go('day',_('ادامه'))}`,
+  day:()=>`<h1 tabindex="-1">${_`روز ${fa(S.round)}`}</h1><div id="clock" role="timer" aria-live="off"></div><button class="alt" id="tm" data-do="timer">${S.end?_('توقف زمان'):_('شروع زمان')}</button>
+    <p>${_`حرف بزنید، بعد با دست رأی بگیرید و کسی را که بیشترین رأی را دارد انتخاب کنید.`}</p>${house(true,{roles:S.gm&&S.peek})}${S.gm?`<button class="alt" id="peek" data-do="peek">${S.peek?_('پنهان کردن نقش‌ها'):_('دیدن نقش‌ها (فقط گرداننده)')}</button>`:''}
+    ${go('vote',S.sel===null?_('یک نفر را انتخاب کنید'):_`حذف ${nm(S.sel)}`,S.sel===null)}<button class="alt" id="skip" data-do="skip">${_`کسی حذف نشود، برو به شب`}</button>`,
+  out:()=>`<h1 tabindex="-1">${_`${nm(S.last[0])} از بازی رفت`}</h1><p>${was(S.last[0])}</p>${house()}${go('after',_('ادامه'))}<button class="alt" id="undo" data-do="undo">${_`اشتباه شد، برگرد به رأی‌گیری`}</button>`,
+  end(){const w=winner();return `<h1 tabindex="-1">${w==='mafia'?_('مافیا شهر را گرفت'):_('شهر نجات پیدا کرد')}</h1><p>${w==='mafia'?_('تعداد مافیا به بقیه رسید.'):_('همهٔ مافیاها حذف شدند.')}</p>${house(false,{roles:true,final:true})}${go('again',_('یک دست دیگر با همین جمع'))}`}
+};
+const cover=t=>`<h1 tabindex="-1">${_`گوشی را بده به ${nm(S.turn)}`}</h1><p>${t}</p>${shut}${go('show',_`من ${nm(S.turn)} هستم`)}`;
+
+let quit=false;
+function tick(){const c=document.getElementById('clock');if(!c)return;const s=left();
+  if(S.end&&!s){S.end=0;S.left=0;save();const b=document.getElementById('tm');if(b)b.textContent=_('شروع دوباره')}
+  c.textContent=s||S.end?fa(Math.floor(s/60))+':'+fa(s%60).padStart(2,fa(0)):_('وقت تمام')}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+function draw(moved){
+  const f=document.activeElement?.id;
+  document.documentElement.dataset.sky=['morning','day','out'].includes(S.screen)||(S.screen==='end'&&winner()==='town')?'day':'night';
+  document.getElementById('bite').style.display=document.documentElement.dataset.sky==='day'?'none':'';
+  const root=document.documentElement;[root.lang,root.dir]=LANGS[S.lang];
+  for(const b of document.querySelectorAll('[data-lang]'))b.setAttribute('aria-pressed',b.dataset.lang===S.lang);
+  app.innerHTML=V[S.screen]()+(['setup','end'].includes(S.screen)?'':`<div><button class="alt" id="quit">${quit?_`مطمئنی؟ دوباره بزن تا بازی تمام شود`:_`پایان بازی`}</button></div>`);
+  tick();save();
+  if(moved){scrollTo(0,0);app.querySelector('h1').focus({preventScroll:true})}
+  else if(f)document.getElementById(f)?.focus({preventScroll:true});
+}
+app.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.id==='quit'){if(quit){quit=false;DO.again();draw(true)}else{quit=true;draw()}return}
+  quit=false;
+  if(b.dataset.pick){S.sel=+b.dataset.pick;return draw()}
+  if(b.dataset.step){const[k,d]=b.dataset.step.split(',');
+    const cur={n:S.n,mafia:mafiaN(),det:detN(),mins:S.mins}[k];S[k]=cur+ +d;return draw()}
+  if(b.dataset.do){DO[b.dataset.do]();draw(!['timer','peek'].includes(b.dataset.do))}
+});
+document.getElementById('langs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.lang=b.dataset.lang;draw()}});
+app.addEventListener('input',e=>{
+  if(e.target.dataset.name)S.names[+e.target.dataset.name]=e.target.value;
+  if(e.target.type==='checkbox'){S[e.target.id]=e.target.checked;return draw()}
+  save();
+});
+setInterval(tick,250);
+function start(d){
+  let o=d?.S;
+  if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(o&&V[o.screen]){S={...fresh(),...o};if(!Array.isArray(S.last))S.last=S.last===null?[]:[S.last];S.open=S.peek=false} // بعد از بارگذاری دوباره، پرده بسته است
+  draw();
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script></body></html>
