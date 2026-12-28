@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <title>بازی مافیا</title>
-<meta name="claude:search" content="A Mafia (Werewolf) party game in Persian, English or Finglish for one shared phone. Players enter names, set how many mafia and detectives there are, switch the godfather, doctor and sniper on or off, pass the phone to see secret roles, then hand it to a moderator who sees every role and runs night and day; it can also run without a moderator. An illustrated apartment building shows each player as a window that goes dark when they are out. بازی مافیا، شهروند، کارآگاه، دکتر، حرفه‌ای، پدرخوانده">
+<meta name="claude:search" content="A Mafia (Werewolf) party game in Persian, English or Finglish for one shared phone. Players enter names, set how many mafia and detectives there are, switch the godfather, doctor and sniper on or off, pass the phone to see secret roles, then hand it to a moderator who sees every role and runs night and day; it can also run without a moderator, or with every player on their own phone by QR code or link. An illustrated apartment building shows each player as a window that goes dark when they are out. بازی مافیا، شهروند، کارآگاه، دکتر، حرفه‌ای، پدرخوانده">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;600;800&display=swap">
 <style>
@@ -46,6 +46,10 @@ button{min-height:44px;border:0;border-radius:10px;cursor:pointer;touch-action:m
 .row input{width:26px;height:26px;accent-color:var(--hot)}
 #clock{font:400 60px/1 Lalezar,sans-serif;margin:4px 0;font-variant-numeric:tabular-nums}
 .note{background:var(--wall);color:#ffeade;border-radius:10px;padding:12px 16px;margin-top:16px}
+.qr{width:min(260px,70vw);margin:20px auto 0;background:#fff;border-radius:8px;padding:6px}.qr svg{display:block;width:100%;height:auto}
+.url{font-size:14px;overflow-wrap:anywhere;user-select:all}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}.chips button{background:#ffffff22;padding:4px 14px}
+.name{display:block;width:100%;max-width:400px;min-height:52px;margin:20px auto 0;text-align:center;background:var(--wall);color:#ffeade;border:0;border-radius:10px;font-size:20px}.name::placeholder{color:#f3c4b4;opacity:1}
 #langs{display:flex;justify-content:center;gap:4px;padding:12px 16px 0;direction:rtl}
 #langs button{background:none;padding:4px 16px;font-size:15px}
 #langs [aria-pressed=true]{background:var(--btn);color:var(--bink);font-weight:800}
@@ -57,6 +61,7 @@ button{min-height:44px;border:0;border-radius:10px;cursor:pointer;touch-action:m
 </svg>
 <nav id="langs" aria-label="Language"><button id="l-fa" data-lang="fa" lang="fa">فارسی</button><button id="l-en" data-lang="en" lang="en">English</button><button id="l-fg" data-lang="fg" lang="fa-Latn">Finglish</button></nav>
 <main id="app" aria-live="polite"></main>
+<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script><script src="net.js"></script>
 <script>
 {
 // ---- تنظیمات: برای تغییر بازی همین‌جا را عوض کن ----
@@ -70,10 +75,42 @@ const ROLES={
   pro:{t:'حرفه‌ای',d:'شب‌ها می‌توانی شلیک کنی. اگر به مافیا بخورد حذف می‌شود، اگر به شهروند بزنی خودت حذف می‌شوی.'},
   town:{t:'شهروند',d:'با حرف و رأی، مافیا را پیدا کن.'}
 };
-const fresh=()=>({...DEFAULTS,names:[],screen:'setup',roles:[],dead:[],turn:0,open:false,done:false,sel:null,round:1,kill:null,save:null,shot:null,lock:false,selfSaved:false,step:0,log:[],last:[],left:0,end:0,peek:false});
+const fresh=()=>({...DEFAULTS,names:[],screen:'setup',roles:[],dead:[],turn:0,open:false,done:false,sel:null,round:1,kill:null,save:null,shot:null,lock:false,selfSaved:false,step:0,log:[],last:[],left:0,end:0,peek:false,online:null,gid:'',boxes:{}});
 
 // ---- ترجمه: متن فارسی ← [English, Finglish] ----
 const TXT={
+  "هر کس با گوشی خودش بازی کند":["Everyone uses their own phone", "Har kas ba gooshie khodesh bazi kone"],
+  "اتاق بازی":["Game room", "Otaghe bazi"],
+  "هر بازیکن این کد را با دوربین گوشی‌اش بخواند یا لینک را باز کند. این گوشی دست گرداننده می‌ماند.":["Each player scans this code with their camera or opens the link. This phone stays with the moderator.", "Har bazikon in code ro ba doorbine gooshish bekhoone ya link ro baz kone. In gooshi daste gardanande mimoone."],
+  "کپی شد":["Copied", "Copy shod"],
+  "کپی لینک":["Copy link", "Copy link"],
+  "{0} نفر وارد شده‌اند":["Players joined: {0}", "{0} nafar vared shodan"],
+  "دست‌کم {0} نفر لازم است":["At least {0} players needed", "Dastekam {0} nafar lazeme"],
+  "بستن اتاق":["Close the room", "Bastane otagh"],
+  "نقش‌ها فرستاده شد":["Roles sent", "Naghshha ferestade shod"],
+  "{0} از {1} نفر نقششان را دیده‌اند.":["{0} of {1} have seen their role.", "{0} az {1} nafar naghsheshoono didan."],
+  "دید":["Seen", "Did"],
+  "هنوز نه":["Not yet", "Hanooz na"],
+  "اتاق بسته شد":["The room is closed", "Otagh baste shod"],
+  "برای بازی بعد، لینک تازه را از گرداننده بگیر.":["For the next game, get a new link from the moderator.", "Baraye bazie ba'd, linke taze ro az gardanande begir."],
+  "اسمت را بنویس تا وارد اتاق شوی.":["Type your name to enter the room.", "Esmeto benevis ta varede otagh beshi."],
+  "اسمت":["Your name", "Esmet"],
+  "ورود به بازی":["Join the game", "Voorood be bazi"],
+  "گرداننده تو را از اتاق بیرون گذاشت":["The moderator removed you from the room", "Gardanande to ro az otagh biroon gozasht"],
+  "در حال وصل شدن":["Connecting", "Dar hale vasl shodan"],
+  "اگر طول کشید، ببین اتاق گرداننده باز است.":["If this takes long, check that the moderator's room is open.", "Age tool keshid, bebin otaghe gardanande baze."],
+  "در حال ورود":["Joining", "Dar hale voorood"],
+  "این دست شروع شده":["This round has started", "In dast shoroo' shode"],
+  "همین‌جا بمان؛ دست بعد خودکار وارد می‌شوی.":["Stay here; you join the next round automatically.", "Hamin ja bemoon; daste ba'd khodkar vared mishi."],
+  "وارد شدی":["You're in", "Vared shodi"],
+  "منتظر باش تا گرداننده نقش‌ها را پخش کند.":["Wait for the moderator to deal the roles.", "Montazer bash ta gardanande naghshha ro pakhsh kone."],
+  "نقشت آماده است":["Your role is ready", "Naghshet amadast"],
+  "دیدی. منتظر شروع شب باش.":["Seen. Wait for the night to start.", "Didi. Montazere shoroo'e shab bash."],
+  "گوشی را طوری بگیر که کسی نبیند.":["Hold the phone so nobody else can see.", "Gooshi ro joori begir ke kasi nabine."],
+  "دیدن نقشم":["See my role", "Didane naghsham"],
+  "تو حذف شده‌ای. چیزی لو نده.":["You are out. Don't give anything away.", "To hazf shodi. Chizi lo nade."],
+  "چشم‌هایت را ببند تا گرداننده صدایت کند.":["Close your eyes until the moderator calls you.", "Cheshmato beband ta gardanande sedat kone."],
+  "اتصال برقرار نیست؛ خودش دوباره تلاش می‌کند.":["Not connected; it keeps trying by itself.", "Ettesal bargharar nist; khodesh dobare talash mikone."],
   "مافیا":["Mafia", "Mafia"],
   "پدرخوانده":["Godfather", "Pedarkhande"],
   "کارآگاه":["Detective", "Karagah"],
@@ -220,6 +257,7 @@ const winner=()=>{const a=alive(),m=a.filter(isM).length;return !m?'town':m>=a.l
 const turnReset=()=>Object.assign(S,{open:false,done:false,sel:null});
 
 function deal(){
+  if(S.online){const P=S.online.players;S.n=P.length;S.names=P.map(p=>p.name)}
   const r=[...Array(mafiaN()).fill('mafia'),...Array(detN()).fill('det')];
   if(S.god)r[0]='god';if(S.doc)r.push('doc');if(S.pro)r.push('pro');
   while(r.length<S.n)r.push('town');
@@ -273,8 +311,62 @@ const DO={
   skip(){S.round++;night()},
   undo(){S.dead.pop();S.last=[];S.sel=null;S.left=0;S.screen='day'},
   after(){if(winner())S.screen='end';else DO.skip()},
-  again(){turnReset();S.screen='setup';S.end=0}
+  again(){turnReset();S.screen=S.online?'lobby':'setup';S.end=0;S.peek=false;if(S.online)seats()},
+  // ---- چند گوشی، سمت گرداننده ----
+  async host(){const k=await Net.pair();S.online={key:Net.rand(16),...k,players:[],out:[],seq:0};S.gm=true;S.screen='lobby';seats();await connect()},
+  async dealOnline(){deal();S.screen='seen';S.gid=Net.rand(6);S.boxes={};
+    const P=S.online.players;
+    for(let i=0;i<P.length;i++)S.boxes[P[i].pid]=await Net.seal(S.online.priv,P[i].pub,{r:S.roles[i],m:isM(i)?all().filter(j=>j!==i&&isM(j)).map(j=>[raw(j),S.roles[j]]):[]})},
+  toGm(){turnReset();S.screen='gm'},
+  async closeRoom(){net?.send({phase:'closed',seq:++S.online.seq+Date.now()});net?.close();net=null;S.online=null;S.names=[];S.screen='setup'},
+  copy(){navigator.clipboard?.writeText(link()).then(()=>{copied=true;draw()},()=>{})},
+  // ---- چند گوشی، سمت بازیکن ----
+  async join(){const v=document.getElementById('me').value.trim();if(!v)return;G.name=v.slice(0,14);hello()},
+  card(){G.open=!G.open;if(G.open){G.seen=G.st.gid;hello()}}
 };
+// ---- چند گوشی: وضعیت مشترک ----
+const ONLINE=typeof Net!=='undefined'&&typeof mqtt!=='undefined'&&!!crypto.subtle;
+let net=null,up1=false,G=null,copied=false,sent='';
+const link=()=>location.origin+location.pathname+'#r='+S.online.key;
+const seats=()=>{S.n=Math.max(MIN,S.online.players.length)};
+const hasSeen=p=>p.seen===S.gid;
+async function connect(){sent='';net=await Net.room(S.online.key,'host',onGuest,b=>{if(b!==up1){up1=b;draw()}});push()}
+function onGuest(m){ // پیام یک بازیکن: ورود، یا «نقشم را دیدم»
+  const o=S.online;if(!o||typeof m.pid!=='string'||typeof m.pub!=='string'||typeof m.name!=='string'||o.out.includes(m.pid))return;
+  const p=o.players.find(p=>p.pid===m.pid);
+  if(p){if(p.pub!==m.pub||p.seen===m.seen&&p.name===m.name)return;p.seen=m.seen;if(S.screen==='lobby')p.name=m.name.slice(0,14)}
+  else{if(S.screen!=='lobby'||o.players.length>=MAX)return;o.players.push({pid:m.pid,pub:m.pub,name:m.name.slice(0,14),seen:''});seats()}
+  if(['lobby','seen'].includes(S.screen))draw();else save();push();
+}
+// چیزی که همهٔ گوشی‌ها می‌بینند؛ نقش زنده‌ها هرگز اینجا نیست
+function shared(){
+  const o=S.online,sc=S.screen,phase=sc==='lobby'?'lobby':['seen','gm'].includes(sc)?'roles':sc==='gmnight'?'night':sc==='end'?'end':'day',play=phase!=='lobby';
+  return {phase,round:S.round,host:o.pub,gid:play?S.gid:'',boxes:play?S.boxes:{},out:o.out,end:sc==='day'?S.end:0,left:sc==='day'?S.left:0,clock:sc==='day',win:phase==='end'?winner():null,
+    news:['morning','out'].includes(sc)?{k:sc,i:S.last}:null,
+    players:o.players.map((p,i)=>({pid:p.pid,name:p.name,ok:hasSeen(p),dead:play&&S.dead.includes(i),role:phase==='end'||(play&&S.reveal&&S.dead.includes(i))?S.roles[i]:null}))};
+}
+function push(){if(!net||!S.online||S.screen==='setup')return;const m=shared(),j=JSON.stringify(m);if(j===sent)return;sent=j;S.online.seq=Math.max(S.online.seq+1,Date.now());save();net.send({...m,seq:S.online.seq})}
+
+// ---- چند گوشی: گوشی بازیکن ----
+const mine=()=>G.st?.players?.find(p=>p.pid===G.pid);
+function hello(){keep();if(G.name)net?.send({pid:G.pid,pub:G.pub,name:G.name,seen:G.seen})}
+function keep(){try{localStorage.setItem('mafia-g-'+G.key,JSON.stringify({pid:G.pid,priv:G.priv,pub:G.pub,name:G.name,seen:G.seen,lang:S.lang}))}catch{}}
+async function onHost(m){
+  if(!(m.seq>(G.st?.seq||0)))return;
+  const was=G.st;
+  if(m.gid&&m.gid!==G.cardOf&&m.boxes?.[G.pid]){try{const c=await Net.unseal(G.priv,m.host,m.boxes[G.pid]);if(!ROLES[c.r])return;G.card=c;G.cardOf=m.gid}catch{return}}
+  if(m.seq<=(G.st?.seq||0))return;
+  G.st=m;if(m.gid!==was?.gid||m.phase!==was?.phase)G.open=false;
+  const P=m.players||[];Object.assign(S,{n:P.length,names:P.map(p=>p.name),roles:P.map(p=>p.role),dead:P.flatMap((p,i)=>p.dead?[i]:[]),round:m.round||1,end:m.end||0,left:m.left||0});
+  if(G.name||m.phase==='closed')draw(m.phase!==was?.phase);
+}
+async function guest(key){
+  let o={};try{o=JSON.parse(localStorage.getItem('mafia-g-'+key))||{}}catch{}
+  if(!o.priv)o={...o,pid:Net.rand(9),...await Net.pair()};
+  G={key,name:'',seen:'',open:false,st:null,...o};if(LANGS[G.lang])S.lang=G.lang;S.screen='guest';keep();draw();
+  net=await Net.room(key,'guest',onHost,b=>{if(b!==up1){up1=b;if(b)hello();if(G.name)draw()}});
+  setInterval(()=>{const p=mine();if(G.name&&G.st?.phase!=='closed'&&(!p||(G.seen&&G.seen===G.st.gid&&!p.ok)))hello()},3000);
+}
 const left=()=>S.end?Math.max(0,Math.ceil((S.end-Date.now())/1000)):S.left;
 
 // ---- نقاشی ----
@@ -313,16 +405,47 @@ const go=(a,t,dis)=>`<button class="go" id="go" data-do="${a}" ${dis?'disabled':
 const was=i=>S.reveal?_`نقشش ${`<b>${_(ROLES[S.roles[i]].t)}</b>`} بود.`:_`نقشش تا آخر بازی مخفی می‌ماند.`;
 
 // ---- صفحه‌ها ----
+const net4=()=>up1?'':`<div class="note" role="status">${_`اتصال برقرار نیست؛ خودش دوباره تلاش می‌کند.`}</div>`;
+const settings=()=>`${step('mafia',S.god?_('مافیا (با پدرخوانده)'):_('مافیا'),mafiaN(),1,maxMafia())}${step('det',_('کارآگاه'),detN(),0,maxDet())}
+    ${[['god',_('پدرخوانده')],['doc',_('دکتر')],['pro',_('حرفه‌ای')]].map(([k,t])=>`<label class="row"><span>${t}</span><input type="checkbox" id="${k}" ${S[k]?'checked':''}></label>`).join('')}
+    <div class="row"><span>${_`شهروند ساده`}</span><span class="step"><output>${fa(S.n-mafiaN()-detN()-S.doc-S.pro)}</output></span></div>
+    ${step('mins',_('دقیقهٔ گفت‌وگوی روز'),S.mins,1,15)}
+    ${S.online?'':`<label class="row"><span>${_`گرداننده داریم (بازی نمی‌کند و همهٔ نقش‌ها را می‌بیند)`}</span><input type="checkbox" id="gm" ${S.gm?'checked':''}></label>`}
+    <label class="row"><span>${_`اعلام نقش هر کسی که حذف شد`}</span><input type="checkbox" id="reveal" ${S.reveal?'checked':''}></label>`;
 const step=(k,t,v,lo,hi)=>`<div class="row"><span>${t}</span><span class="step"><button id="${k}-m" data-step="${k},-1" aria-label="${_`کمتر`}: ${t}" ${v<=lo?'disabled':''}>−</button><output>${fa(v)}</output><button id="${k}-p" data-step="${k},1" aria-label="${_`بیشتر`}: ${t}" ${v>=hi?'disabled':''}>+</button></span></div>`;
 const V={
   setup:()=>`<h1 tabindex="-1">${_`مافیا`}</h1><p>${_`اسم‌ها را زیر پنجره‌ها بنویس. گوشی دست‌به‌دست می‌چرخد و هر کس نقشش را تنها می‌بیند.`}</p>
     <div class="house"><div class="grid">${all().map(i=>`<div class="win">${pic(i)}<input id="n${i}" data-name="${i}" maxlength="14" autocomplete="off" dir="auto" aria-label="${_`اسم بازیکن ${fa(i+1)}`}" placeholder="${_`بازیکن ${fa(i+1)}`}" value="${esc(S.names[i]||'')}"></div>`).join('')}</div></div>
-    <div class="set">${step('n',_('تعداد بازیکن'),S.n,MIN,MAX)}${step('mafia',S.god?_('مافیا (با پدرخوانده)'):_('مافیا'),mafiaN(),1,maxMafia())}${step('det',_('کارآگاه'),detN(),0,maxDet())}
-    ${[['god',_('پدرخوانده')],['doc',_('دکتر')],['pro',_('حرفه‌ای')]].map(([k,t])=>`<label class="row"><span>${t}</span><input type="checkbox" id="${k}" ${S[k]?'checked':''}></label>`).join('')}
-    <div class="row"><span>${_`شهروند ساده`}</span><span class="step"><output>${fa(S.n-mafiaN()-detN()-S.doc-S.pro)}</output></span></div>
-    ${step('mins',_('دقیقهٔ گفت‌وگوی روز'),S.mins,1,15)}
-    <label class="row"><span>${_`گرداننده داریم (بازی نمی‌کند و همهٔ نقش‌ها را می‌بیند)`}</span><input type="checkbox" id="gm" ${S.gm?'checked':''}></label>
-    <label class="row"><span>${_`اعلام نقش هر کسی که حذف شد`}</span><input type="checkbox" id="reveal" ${S.reveal?'checked':''}></label></div>${go('deal',_('نقش‌ها را پخش کن'))}`,
+    ${ONLINE?`<button class="alt" id="host" data-do="host">${_`هر کس با گوشی خودش بازی کند`}</button>`:''}
+    <div class="set">${step('n',_('تعداد بازیکن'),S.n,MIN,MAX)}${settings()}</div>${go('deal',_('نقش‌ها را پخش کن'))}`,
+  lobby(){
+    const P=S.online.players,q=qrcode(0,'M');q.addData(link());q.make();
+    return `<h1 tabindex="-1">${_`اتاق بازی`}</h1><p>${_`هر بازیکن این کد را با دوربین گوشی‌اش بخواند یا لینک را باز کند. این گوشی دست گرداننده می‌ماند.`}</p>
+    <div class="qr">${q.createSvgTag({cellSize:4,margin:8,scalable:true})}</div><button class="alt" id="copy" data-do="copy">${copied?_`کپی شد`:_`کپی لینک`}</button><p class="url" dir="ltr">${esc(link())}</p>${net4()}
+    <div class="note" role="status"><b>${_`${fa(P.length)} نفر وارد شده‌اند`}</b>${P.length?`<div class="chips">${P.map((p,i)=>`<button id="k${i}" data-kick="${i}" aria-label="${_`حذف ${esc(p.name)}`}"><bdi>${esc(p.name)}</bdi> ×</button>`).join('')}</div>`:''}</div>
+    <div class="set">${settings()}</div>${go('dealOnline',P.length<MIN?_`دست‌کم ${fa(MIN)} نفر لازم است`:_`نقش‌ها را پخش کن`,P.length<MIN)}<button class="alt" id="shutroom" data-do="closeRoom">${_`بستن اتاق`}</button>`;
+  },
+  seen(){
+    const P=S.online.players,c=P.filter(hasSeen).length;
+    return `<h1 tabindex="-1">${_`نقش‌ها فرستاده شد`}</h1><p>${_`${fa(c)} از ${fa(P.length)} نفر نقششان را دیده‌اند.`}</p>${net4()}<div class="house"><div class="grid">${P.map((p,i)=>`<div class="win${hasSeen(p)?'':' mate'}">${pic(i)}<span>${nm(i)}</span><small>${hasSeen(p)?_`دید`:_`هنوز نه`}</small></div>`).join('')}</div></div>${go('toGm',_`ادامه`)}`;
+  },
+  guest(){
+    const st=G.st,ph=st?.phase,me=mine(),H=(h,p='')=>`<h1 tabindex="-1">${h}</h1>${p?`<p>${p}</p>`:''}`;
+    if(ph==='closed')return H(_`اتاق بسته شد`,_`برای بازی بعد، لینک تازه را از گرداننده بگیر.`)+shut;
+    if(!G.name)return H(_`مافیا`,_`اسمت را بنویس تا وارد اتاق شوی.`)+shut+`<form id="jf"><input id="me" class="name" dir="auto" maxlength="14" autocomplete="off" aria-label="${_`اسمت`}" placeholder="${_`اسمت`}">${go('join',_`ورود به بازی`)}</form>`;
+    if(st?.out?.includes(G.pid))return H(_`گرداننده تو را از اتاق بیرون گذاشت`)+shut;
+    if(!st)return H(_`در حال وصل شدن`,_`اگر طول کشید، ببین اتاق گرداننده باز است.`)+shut+net4();
+    if(!me)return H(ph==='lobby'?_`در حال ورود`:_`این دست شروع شده`,ph==='lobby'?'':_`همین‌جا بمان؛ دست بعد خودکار وارد می‌شوی.`)+shut+net4();
+    if(ph==='lobby')return H(_`وارد شدی`,_`منتظر باش تا گرداننده نقش‌ها را پخش کند.`)+net4()+house();
+    if(ph==='end')return H(st.win==='mafia'?_`مافیا شهر را گرفت`:_`شهر نجات پیدا کرد`)+house(false,{roles:true,final:true});
+    const i=st.players.indexOf(me),c=G.card;
+    if(G.open&&c)return H(_(ROLES[c.r].t),_(ROLES[c.r].d))+big(i,c.r)+(['mafia','god'].includes(c.r)?`<div class="note">${c.m.length?_('هم‌تیمی: ')+c.m.map(([n,x])=>`<bdi>${esc(n)}</bdi>`+(x==='god'?_(' (پدرخوانده)'):'')).join(sep()):_('تنها مافیای بازی هستی.')}</div>`:'')+go('card',_`پنهان کن`);
+    if(ph==='roles')return H(_`نقشت آماده است`,me.ok?_`دیدی. منتظر شروع شب باش.`:_`گوشی را طوری بگیر که کسی نبیند.`)+net4()+shut+go('card',_`دیدن نقشم`);
+    const N=st.news,ns=N?.i||[],names=ns.map(nm).join(_(' و '));
+    const news=!N?'':!ns.length?_('دیشب کسی کشته نشد'):N.k==='out'?_`${names} از بازی رفت`:_(ns.length>1?'{0} دیشب کشته شدند':'{0} دیشب کشته شد',names);
+    const rs=ns.filter(j=>ROLES[st.players[j]?.role]).map(j=>`${nm(j)}: <b>${_(ROLES[st.players[j].role].t)}</b>`).join(sep());
+    return H(ph==='night'?_`شب ${fa(S.round)}`:news||_`روز ${fa(S.round)}`,me.dead?_`تو حذف شده‌ای. چیزی لو نده.`:ph==='night'?_`چشم‌هایت را ببند تا گرداننده صدایت کند.`:rs)+(st.clock?'<div id="clock" role="timer" aria-live="off"></div>':'')+net4()+house()+go('card',_`دیدن نقشم`);
+  },
   roles(){
     const i=S.turn,r=S.roles[i];
     if(!S.open)return cover(_('نقشت را تنها ببین.'));
@@ -377,41 +500,47 @@ const cover=t=>`<h1 tabindex="-1">${_`گوشی را بده به ${nm(S.turn)}`}<
 
 let quit=false;
 function tick(){const c=document.getElementById('clock');if(!c)return;const s=left();
-  if(S.end&&!s){S.end=0;S.left=0;save();const b=document.getElementById('tm');if(b)b.textContent=_('شروع دوباره')}
+  if(S.end&&!s&&!G){S.end=0;S.left=0;save();const b=document.getElementById('tm');if(b)b.textContent=_('شروع دوباره')}
   c.textContent=s||S.end?fa(Math.floor(s/60))+':'+fa(s%60).padStart(2,fa(0)):_('وقت تمام')}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+function save(){if(G)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
 function draw(moved){
   const f=document.activeElement?.id;
-  document.documentElement.dataset.sky=['morning','day','out'].includes(S.screen)||(S.screen==='end'&&winner()==='town')?'day':'night';
+  document.documentElement.dataset.sky=['morning','day','out'].includes(S.screen)||(S.screen==='end'&&winner()==='town')||(G&&(G.st?.phase==='day'||G.st?.win==='town'))?'day':'night';
   document.getElementById('bite').style.display=document.documentElement.dataset.sky==='day'?'none':'';
   const root=document.documentElement;[root.lang,root.dir]=LANGS[S.lang];
   for(const b of document.querySelectorAll('[data-lang]'))b.setAttribute('aria-pressed',b.dataset.lang===S.lang);
-  app.innerHTML=V[S.screen]()+(['setup','end'].includes(S.screen)?'':`<div><button class="alt" id="quit">${quit?_`مطمئنی؟ دوباره بزن تا بازی تمام شود`:_`پایان بازی`}</button></div>`);
-  tick();save();
+  app.innerHTML=V[S.screen]()+(['setup','end','lobby','guest'].includes(S.screen)?'':`<div><button class="alt" id="quit">${quit?_`مطمئنی؟ دوباره بزن تا بازی تمام شود`:_`پایان بازی`}</button></div>`);
+  tick();save();push();
   if(moved){scrollTo(0,0);app.querySelector('h1').focus({preventScroll:true})}
   else if(f)document.getElementById(f)?.focus({preventScroll:true});
 }
-app.addEventListener('click',e=>{
+app.addEventListener('submit',e=>e.preventDefault());
+app.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='quit'){if(quit){quit=false;DO.again();draw(true)}else{quit=true;draw()}return}
   quit=false;
   if(b.dataset.pick){S.sel=+b.dataset.pick;return draw()}
   if(b.dataset.step){const[k,d]=b.dataset.step.split(',');
     const cur={n:S.n,mafia:mafiaN(),det:detN(),mins:S.mins}[k];S[k]=cur+ +d;return draw()}
-  if(b.dataset.do){DO[b.dataset.do]();draw(!['timer','peek'].includes(b.dataset.do))}
+  if(b.dataset.kick){const [p]=S.online.players.splice(+b.dataset.kick,1);S.online.out.push(p.pid);seats();return draw()}
+  if(b.dataset.do){b.disabled=true;await DO[b.dataset.do]();draw(!['timer','peek','copy'].includes(b.dataset.do))}
 });
-document.getElementById('langs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.lang=b.dataset.lang;draw()}});
+document.getElementById('langs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const v=document.getElementById('me')?.value;S.lang=b.dataset.lang;if(G){G.lang=S.lang;keep()}draw();if(v)document.getElementById('me').value=v}});
 app.addEventListener('input',e=>{
   if(e.target.dataset.name)S.names[+e.target.dataset.name]=e.target.value;
+  if(e.target.id==='me')return;
   if(e.target.type==='checkbox'){S[e.target.id]=e.target.checked;return draw()}
   save();
 });
 setInterval(tick,250);
 function start(d){
+  const k=/^#r=([\w-]{16,40})$/.exec(location.hash)?.[1];
+  addEventListener('hashchange',()=>location.reload());
+  if(k&&ONLINE)return guest(k);
   let o=d?.S;
   if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(o&&V[o.screen]){S={...fresh(),...o};if(!Array.isArray(S.last))S.last=S.last===null?[]:[S.last];S.open=S.peek=false} // بعد از بارگذاری دوباره، پرده بسته است
-  draw();
+  draw();if(S.online&&ONLINE)connect();
 }
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({S}));
